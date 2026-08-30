@@ -1,0 +1,423 @@
+# SpongeNet
+
+**Find a metal nail hidden inside a block of foam, using nothing but infrared
+light and a neural network.**
+
+SpongeNet is a near-infrared diffuse-optics scanner. Eight infrared LEDs and
+eight photodiodes sit on one face of a foam block. Each LED fires in turn while
+all eight detectors read simultaneously, giving 58 usable source–detector
+pairs. A network trained on Monte-Carlo simulated light transport turns those
+58 readings into a 3D position `(x, y, z_tip)` for the nail's tip.
+
+It is a working, end-to-end instrument: firmware, acquisition, physics
+simulation, training, and a GUI for running an experiment.
+
+> **Status: research prototype.** It reliably detects and localises a nail
+> under controlled conditions. It is not a medical device and has never been
+> used on biological tissue. See [Honest limitations](#honest-limitations).
+
+---
+
+## Table of contents
+
+- [How it works](#how-it-works)
+- [What you need](#what-you-need)
+- [Quick start](#quick-start)
+- [Running an experiment](#running-an-experiment)
+- [Understanding the result](#understanding-the-result)
+- [Repository layout](#repository-layout)
+- [Regenerating the dataset and model](#regenerating-the-dataset-and-model)
+- [Honest limitations](#honest-limitations)
+- [Troubleshooting](#troubleshooting)
+
+---
+
+## How it works
+
+Infrared light at 850 nm does not travel in straight lines through foam. It
+scatters, and the paths that make it from an LED to a detector form a
+banana-shaped cloud between them, bulging to a depth of roughly **half the
+source–detector separation**. Put an absorber in that cloud and less light
+arrives.
+
+The measurement is a ratio, not an intensity:
+
+```
+dOD = log10( baseline / measurement )
+```
+
+Taking a baseline of the empty foam first and dividing means every constant
+factor — LED brightness, detector gain, amplifier gain — cancels exactly. What
+survives is the change caused by the nail. Each of the 58 pairs samples a
+different banana, so the 58 numbers together constrain where the absorber is.
+
+Inverting that analytically is hard. Instead we simulate: run Monte-Carlo photon
+transport for a thousand known nail positions, and train a network to go from
+58 dOD values back to `(x, y, z_tip)`.
+
+---
+
+## What you need
+
+**Hardware**
+
+| Part | Notes |
+|---|---|
+| Arduino Mega 2560 | The pin map assumes a Mega; a Uno has too few pins |
+| PCA9685 | 16-channel PWM driver, drives the LEDs over I2C |
+| AD7606 | 8-channel simultaneous-sampling 16-bit ADC |
+| 8 × VBPW34S photodiodes | each with a transimpedance amplifier |
+| 8 × 850 nm LEDs | |
+| Foam block | 80 × 90 × 25 mm, open-cell, uniform |
+| A nail | 20 mm, with a tapered tip |
+| A light-tight enclosure | a cardboard box lined with black cloth works |
+
+The optode positions are defined in `config/optode_map.json`. **If your board
+differs, edit that file** — it is the single source of truth, and the firmware,
+the logger and the simulation all read from it.
+
+**Software**
+
+Python 3.9+, and the Arduino IDE (or `arduino-cli`) to flash the firmware.
+
+---
+
+## Quick start
+
+### 1. Install
+
+```bash
+git clone https://github.com/YOURNAME/spongenet.git
+cd spongenet
+python -m venv .venv
+
+# Linux/macOS
+source .venv/bin/activate
+# Windows
+.venv\Scripts\activate
+
+pip install -r requirements.txt
+```
+
+Check tkinter is present — the GUIs need it:
+
+```bash
+python -c "import tkinter; print('tkinter ok')"
+```
+
+If that fails, see the notes at the bottom of `requirements.txt`.
+
+### 2. Download the model and dataset
+
+These live in [Releases](../../releases), not in the source tree, because they
+are large binaries.
+
+```
+spongenet_model.pt           -> place in the repository root
+spongenet_mcx_dataset.npz    -> place in data/
+```
+
+You can skip this if you only want to capture raw data.
+
+### 3. Flash the firmware
+
+Open `firmware/arduino_scanner/arduino_scanner.ino` in the Arduino IDE, select
+**Arduino Mega 2560**, pick your port, and upload.
+
+Then confirm the board is alive. Open the Serial Monitor at **115200 baud** and
+press `i` for a self test. You should see:
+
+```
+#BOOT,SpongeNet NIRS scanner,StrategyA,v2.4
+#SELFTEST
+#  PCA9685 @0x40 ACK: OK
+#  read 1 : 472 11 52 257 7 43 230 300
+```
+
+A few hundred counts with the LEDs off is normal dark offset. **Thousands of
+counts means light is leaking into your enclosure** — fix that before going
+further, it will swamp everything.
+
+Close the Serial Monitor before running any Python script. Only one program can
+hold the port.
+
+### 4. Prepare the foam
+
+1. Cut the block to **80 × 90 × 25 mm**. The thickness matters most — the
+   simulation assumes 25 mm.
+2. Lay the PCB **face up** and rest the foam **on top of it**, centred, in full
+   contact. Do not clamp it hard enough to compress the foam.
+3. Put the whole assembly inside the light-tight enclosure.
+4. The top face of the foam — the one away from the PCB — stays **exposed to
+   air**. That is the face the nail enters, and the simulation assumes there is
+   nothing behind it. Do not rest anything on it.
+
+### 5. Launch the app
+
+**One command runs everything:**
+
+```bash
+python host/spongenet_app.py
+```
+
+No hardware yet? Explore the whole interface with stub data — no serial port is
+opened and nothing is written outside `data/_dev/`:
+
+```bash
+python host/spongenet_app.py --dev
+```
+
+You get a chooser with three modes:
+
+| Mode | When |
+|---|---|
+| **Setup & Calibration** | once per rig, on an **empty** sponge |
+| **Live Experiment** | every measurement |
+| **Analysis** | reviewing past sessions, validating against simulation |
+
+Only one mode is open at a time. That is deliberate — see below.
+
+### 6. Calibrate
+
+Open **Setup & Calibration** and press **Calibrate**. It binary-searches each
+LED's drive level until its brightest detector reads about 60% of the
+amplifier's range, and writes `config/drive_calibration.json`.
+
+Set your serial port first: `COM14` on Windows, `/dev/ttyACM0` on Linux,
+`/dev/cu.usbmodem*` on macOS.
+
+> **Run this once, on the empty sponge, then leave it alone.** Calibration
+> drives every LED to 60% of full scale *regardless of what is inside the
+> foam*. With a nail present it compensates the nail away, and every capture
+> afterwards looks perfectly healthy and contains nothing.
+>
+> The app asks you to confirm the sponge is empty before it will open this
+> mode, and will not open it while another mode is running. Every capture
+> after calibration uses the saved values instead.
+
+### 7. Take your first capture
+
+Still in **Setup & Calibration**, press **Baseline**. Roughly 40 seconds. Look
+for:
+
+```
+[preflight] PASS - 3 clean rounds. Proceeding.
+[cal] all sources confirmed. Drives are frozen for this run.
+  usable pairs (58): max 2015.43 mV, min 5.3024 mV  -> 380x = 8.6 bits
+```
+
+58 usable pairs and a healthy dynamic range means the instrument is working.
+
+---
+
+## Running an experiment
+
+Open **Live Experiment** from the app. It enforces the correct order and will
+not let you skip the validation step.
+
+The protocol is **four steps, and the fourth is not optional**:
+
+| Step | What you do | Why |
+|---|---|---|
+| 1. Baseline A | empty foam, sealed | the reference |
+| 2. Insert | push the nail in from the exposed face, **touch nothing else** | |
+| 3. Anomaly | capture again | the measurement |
+| 4. Baseline B | remove the nail, **touch nothing else**, capture again | the noise floor |
+
+**Why the closing baseline matters.** The rig drifts. During development we
+recorded a textbook-looking signal — all 58 pairs moving the same direction,
+strong correlation with simulation — and then discovered that **83% of it was
+still there after the nail was removed**. It was thermal and mechanical drift,
+not the nail. Smooth global drift correlates beautifully against a simulated
+absorber, so pattern-matching alone cannot tell them apart.
+
+Baseline B fixes this two ways. The two baselines are averaged in log space,
+which cancels any linear drift across the window. And their difference — taken
+with nothing touched — *is* your noise floor for that session. The tool
+compares your signal against it and refuses to predict below 3×.
+
+Aim for a tip depth of **8–12 mm**. The trained range is 5–18 mm, but 46 of 58
+pairs reach 12 mm while only 8 reach 18 mm.
+
+### From the command line instead
+
+Every mode is a thin wrapper around these; nothing is GUI-only.
+
+```bash
+# capture (repeat with --tag anomaly and --tag baselineB)
+python host/data_logger.py --port COM14 --out data --load-cal --frames 20 --tag baselineA
+
+# validate
+python host/spongenet_infer.py compare \
+  --baseline data/...baselineA.csv data/...baselineB.csv \
+  --anomaly  data/...anomaly.csv \
+  --npz data/spongenet_mcx_dataset.npz --nominal 0 0 10 --origin D30
+
+# predict, only if compare passed
+python host/spongenet_infer.py predict \
+  --baseline data/...baselineA.csv data/...baselineB.csv \
+  --anomaly  data/...anomaly.csv \
+  --model spongenet_model.pt --origin D30
+```
+
+Add `--json` to either for machine-readable output.
+
+---
+
+## Understanding the result
+
+Coordinates are reported relative to the **D30 LED** by default, because that is
+a physical part you can put a ruler against. `--origin PCB` gives the model's
+native frame instead.
+
+`z_tip` is the **depth of the nail's tip below the face the optodes sit on**.
+Larger means deeper. It is not a height.
+
+Two numbers decide whether to believe the result:
+
+- **`signal_over_drift`** — your signal divided by the drift measured between
+  your own two baselines, minutes earlier. Below 3× the prediction is gated off.
+- **`verdict.code`** — whether the measured pattern resembles the simulation.
+  Only `GOOD` unlocks prediction.
+
+| code | meaning |
+|---|---|
+| `GOOD` | shape and scale both transfer — predict |
+| `BELOW_NOISE` | signal under 3× your own noise floor — recapture |
+| `SCALE_MISMATCH` | right pattern, wrong magnitude — calibration |
+| `PARTIAL` | some structure shared — suspect geometry |
+| `NO_TRANSFER` | unrelated to simulation — the forward model is wrong |
+| `NO_DATA` | not enough valid pairs, or no `--nominal` given |
+
+The gate exists because a network given nonsense still returns three confident
+numbers to two decimal places, and nothing in the interface would reveal it.
+
+---
+
+## Repository layout
+
+```
+spongenet/
+├── config/
+│   └── optode_map.json          single source of truth for geometry
+├── firmware/arduino_scanner/
+│   └── arduino_scanner.ino      v2.4 scanner for the Mega
+├── host/
+│   ├── spongenet_app.py         THE ENTRY POINT - mode chooser
+│   ├── data_logger.py           acquisition -> CSV, calibration, diagnostics
+│   ├── spongenet_infer.py       compare + predict, CLI and JSON
+│   ├── test_infer.py            self-contained, needs no hardware
+│   ├── ui_modules/              the three windows behind the chooser
+│   │   ├── _app_base.py         tk.Tk standalone, tk.Toplevel when hosted
+│   │   ├── gui_app.py           Setup & Calibration
+│   │   ├── spongenet_live_app.py  Live Experiment
+│   │   └── inference_gui.py     validation (compare + predict)
+│   ├── devtools/                stubs for --dev, no hardware needed
+│   └── README.md                detailed operator reference
+├── sim/
+│   ├── mcx_dataset_generator.py Monte-Carlo forward model
+│   ├── spongenet_train.py       training
+│   ├── dataset_info.py          what physical setup is this .npz for?
+│   ├── build_colab_notebook.py  regenerates the notebook from source
+│   └── SpongeNet_MCX_Colab.ipynb
+├── docs/                        design notes and protocols
+└── data/                        captures land here (gitignored)
+```
+
+Run the test suites — they need no hardware:
+
+```bash
+python sim/test_mcx_generator.py
+python sim/test_pmc_replay.py
+python sim/test_train_pipeline.py
+python host/test_infer.py
+```
+
+---
+
+## Regenerating the dataset and model
+
+Only needed if you change the geometry — different block, different nail,
+different optode layout.
+
+**1. Simulate.** Open `sim/SpongeNet_MCX_Colab.ipynb` in Google Colab, set the
+runtime to GPU, upload your `optode_map.json`, and run the cells in order. Cell
+7 self-tests; if it is not clean, stop. Uses perturbation Monte Carlo, which
+turns a month of GPU time into an afternoon.
+
+**2. Check you have the right file.** Datasets are indistinguishable by name.
+
+```bash
+python sim/dataset_info.py data/spongenet_mcx_dataset.npz
+```
+
+It prints the block size, insertion face and nail profile the dataset was built
+for. Compare against your bench. Given two files, it compares them.
+
+**3. Train.**
+
+```bash
+python sim/spongenet_train.py --npz data/spongenet_mcx_dataset.npz --out model
+```
+
+It echoes the physical setup before the first epoch. Check it, then let it run.
+Writes `model/spongenet_model.pt`, which records the geometry it is valid for.
+
+---
+
+## Honest limitations
+
+- **Single wavelength.** The 740 nm LEDs are unrepaired, so the system runs at
+  850 nm only. Absolute concentrations need two wavelengths.
+- **Trained on simulation.** The quoted accuracy is on held-out *simulated*
+  data. It holds on the rig only when `compare` returns `GOOD`.
+- **Depth is the weak axis.** Lateral error is well under a millimetre;
+  depth is roughly twice that, and degrades with depth. Below 18 mm fewer than
+  8 of 58 pairs contribute at all — a limit of the **optode array**, not the
+  nail or the block. More depth needs wider separations.
+- **One absorber.** The forward model contains exactly one nail. Two objects,
+  or a non-uniform block, are outside what it was trained on.
+- **Mechanically sensitive.** Anything that changes the foam-to-PCB contact
+  produces a signal far larger than the nail. This is the single biggest source
+  of false positives, and the reason for the closing baseline.
+- **Simulated geometry is idealised.** Pencil-beam sources, a perfectly uniform
+  block, and air behind the far face.
+
+---
+
+## Troubleshooting
+
+**All ADC channels read zero.** Almost always the analog ground. Check the
+shared ground between the ADC board and the Arduino before anything else.
+
+**`*** BLOCKED:` from preflight.** The SPI link is dropping reads. Unplug the
+laptop charger — a switching supply couples 50/60 Hz into the analog front end
+and was the cause every time for us. Then reseat the SPI wires. Do not use
+`--skip-preflight` for real data; it exists for debugging.
+
+**Thousands of counts with LEDs off.** Light leak. Re-seal the enclosure and
+re-run `python host/data_logger.py --port COM14 --dark`.
+
+**`*** CANNOT VERIFY CALIBRATION ***`.** The optode map changed since you
+calibrated. If you only edited comments this is safe; if you changed geometry,
+recalibrate.
+
+**Predict button greyed out.** Working as intended — `compare` has not returned
+`GOOD`. Read `verdict.text`.
+
+**Every prediction lands at the edge of the depth range.** The model is
+extrapolating. Check with `dataset_info.py` that your model matches your
+current physical setup.
+
+---
+
+## Citing
+
+If this is useful in your work, please cite the repository. Contributions and
+issue reports are welcome — especially replications on different hardware,
+which is the fastest way to find out which of our assumptions were really about
+our particular bench.
+
+## License
+
+See `LICENSE`.

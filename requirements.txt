@@ -1,0 +1,51 @@
+# =============================================================================
+# SpongeNet / BrainChip - Python dependencies
+# =============================================================================
+#   pip install -r requirements.txt
+#
+# Deliberately minimal. Everything else the project uses (tkinter, csv, json,
+# argparse, subprocess) is in the standard library.
+#
+# NOT INCLUDED, ON PURPOSE:
+#   pmcx  - only needed to REGENERATE the simulated dataset, needs an NVIDIA
+#           GPU, and is installed by the Colab notebook itself. Adding it here
+#           would make `pip install -r requirements.txt` fail on every machine
+#           without CUDA, including every machine that only runs the hardware.
+#           See sim/SpongeNet_MCX_Colab.ipynb.
+# =============================================================================
+
+# --- Core: needed by everything ----------------------------------------------
+numpy>=1.24
+
+# --- Hardware acquisition: host/data_logger.py, the GUIs ---------------------
+# Talks to the Arduino Mega over USB serial at 115200 baud.
+pyserial>=3.5
+
+# --- Model training and inference: sim/spongenet_train.py, ------------------
+#     host/spongenet_infer.py predict
+# CPU-only is fine. Training 1000 samples takes a few minutes on a laptop;
+# there is no reason to install a CUDA build for this project unless you are
+# also regenerating the dataset.
+#
+# For a smaller CPU-only download:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+torch>=2.0
+
+# =============================================================================
+# NOTES
+# =============================================================================
+# Python 3.9 or newer.
+#
+# tkinter is standard library but is packaged separately on some Linux
+# distributions. If `python -c "import tkinter"` fails:
+#     Debian/Ubuntu   sudo apt install python3-tk
+#     Fedora          sudo dnf install python3-tkinter
+#     macOS/Windows   already included with python.org installers
+#
+# Serial port permissions on Linux: add yourself to the dialout group,
+#     sudo usermod -a -G dialout $USER
+# then log out and back in. Without this the port opens read-only and the
+# scanner appears to boot but never returns data.
+#
+# You do NOT need torch to capture data. If you only want to run the
+# instrument and look at CSVs, `pip install numpy pyserial` is enough.

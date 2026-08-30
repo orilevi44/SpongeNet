@@ -1,0 +1,380 @@
+{
+    "_comment": "SpongeNet / BrainChip optode map. PCB-centered coordinates in mm. Component names are the exact PCB silkscreen designators - do not invent alternative indices.",
+    "_units": "mm",
+    "_pcb_orientation": "PCB mounted face-down on the sponge. +z points down into the sponge.",
+    "detectors_VBPW34S": {
+        "D15": {
+            "adc_channel": "ch0",
+            "x_mm": 4.75,
+            "y_mm": 15.5
+        },
+        "D10": {
+            "adc_channel": "ch1",
+            "x_mm": -13.75,
+            "y_mm": 6.0
+        },
+        "D14": {
+            "adc_channel": "ch2",
+            "x_mm": -4.75,
+            "y_mm": 6.0
+        },
+        "D12": {
+            "adc_channel": "ch3",
+            "x_mm": 4.75,
+            "y_mm": 6.0
+        },
+        "D20": {
+            "adc_channel": "ch4",
+            "x_mm": -13.75,
+            "y_mm": -6.0
+        },
+        "D22": {
+            "adc_channel": "ch5",
+            "x_mm": -4.75,
+            "y_mm": -6.0
+        },
+        "D24": {
+            "adc_channel": "ch6",
+            "x_mm": 4.75,
+            "y_mm": -6.0
+        },
+        "D19": {
+            "adc_channel": "ch7",
+            "x_mm": 4.75,
+            "y_mm": -15.5
+        }
+    },
+    "leds_850nm": {
+        "D30": {
+            "pca9685_channel": "ch0",
+            "x_mm": 8.25,
+            "y_mm": 21.5,
+            "verified": true
+        },
+        "D29": {
+            "pca9685_channel": "ch2",
+            "x_mm": -9.75,
+            "y_mm": 21.5,
+            "verified": true
+        },
+        "D26": {
+            "pca9685_channel": "ch12",
+            "x_mm": 8.25,
+            "y_mm": -21.5,
+            "verified": true
+        },
+        "D25": {
+            "pca9685_channel": "ch8",
+            "x_mm": -9.75,
+            "y_mm": -21.5,
+            "verified": true
+        },
+        "D6": {
+            "pca9685_channel": "ch5",
+            "x_mm": -23.75,
+            "y_mm": 12.5,
+            "verified": true
+        },
+        "D5": {
+            "pca9685_channel": "ch7",
+            "x_mm": -23.75,
+            "y_mm": 2.5,
+            "verified": true
+        },
+        "D2": {
+            "pca9685_channel": "ch10",
+            "x_mm": -23.75,
+            "y_mm": -6.5,
+            "verified": true
+        },
+        "D3": {
+            "pca9685_channel": "ch11",
+            "x_mm": -23.75,
+            "y_mm": -19.5,
+            "verified": true
+        }
+    },
+    "leds_740nm": {
+        "D32": {
+            "pca9685_channel": "ch0",
+            "x_mm": 13.75,
+            "y_mm": 21.5,
+            "verified": false,
+            "status": "DARK - does not light on any channel",
+            "pca9685_channel_note": "unverified, original value retained"
+        },
+        "D31": {
+            "pca9685_channel": "ch1",
+            "x_mm": -4.25,
+            "y_mm": 21.5,
+            "verified": false,
+            "status": "DARK - does not light on any channel",
+            "pca9685_channel_note": "unverified, original value retained"
+        },
+        "D27": {
+            "pca9685_channel": "ch2",
+            "x_mm": 13.75,
+            "y_mm": -21.5,
+            "verified": false,
+            "status": "DARK - does not light on any channel",
+            "pca9685_channel_note": "unverified, original value retained"
+        },
+        "D28": {
+            "pca9685_channel": "ch3",
+            "x_mm": -4.25,
+            "y_mm": -21.5,
+            "verified": false,
+            "status": "DARK - does not light on any channel",
+            "pca9685_channel_note": "unverified, original value retained"
+        },
+        "D8": {
+            "pca9685_channel": "ch4",
+            "x_mm": -23.75,
+            "y_mm": 15.5,
+            "verified": false,
+            "status": "DARK - does not light on any channel",
+            "pca9685_channel_note": "unverified, original value retained"
+        },
+        "D1": {
+            "pca9685_channel": "ch5",
+            "x_mm": -23.75,
+            "y_mm": 5.5,
+            "verified": false,
+            "status": "DARK - does not light on any channel",
+            "pca9685_channel_note": "unverified, original value retained"
+        },
+        "D7": {
+            "pca9685_channel": "ch6",
+            "x_mm": -23.75,
+            "y_mm": -3.5,
+            "verified": false,
+            "status": "DARK - does not light on any channel",
+            "pca9685_channel_note": "unverified, original value retained"
+        },
+        "D4": {
+            "pca9685_channel": "ch7",
+            "x_mm": -23.75,
+            "y_mm": -16.5,
+            "verified": false,
+            "status": "DARK - does not light on any channel",
+            "pca9685_channel_note": "unverified, original value retained"
+        }
+    },
+    "acquisition": {
+        "min_valid_separation_mm": 15.0,
+        "adc": {
+            "part": "AD7606",
+            "bits": 16,
+            "range_volts": 5.0,
+            "coding": "bipolar two's complement",
+            "lsb_microvolts": 152.588,
+            "oversampling_pins": "OS0/OS1/OS2 hardwired to GND (000) - no hardware oversampling"
+        }
+    },
+    "_channel_map_status": {
+        "verified_on": "2026-08-08",
+        "method": "drove each PCA9685 channel with 'p<ch>' and observed the board with an IR camera",
+        "note": "The pca9685_channel values originally shipped here were WRONG. The 850nm block below is corrected and verified. The 740nm block is UNVERIFIED - none of those LEDs light, so their channel assignment could not be observed.",
+        "dead_pca_channels": [
+            1,
+            3,
+            4,
+            6,
+            9,
+            13,
+            14,
+            15
+        ],
+        "working_wavelengths_nm": [
+            850
+        ]
+    },
+    "_dataset_exclusions": {
+        "decided_on": "2026-08-11 20:30, SUPERSEDES all earlier entries",
+        "excluded_sources": [
+            "D30"
+        ],
+        "reason": "D30 flickers 38.8% frame to frame. Excluded for INSTABILITY, not for optics.",
+        "D5_D6_exclusion": "LIFTED. The 2026-08-08 exclusion was based on a low max/min structure ratio that is now fully explained by the 24x detector gain spread. D5 and D6 are in fact the most repeatable sources on the board (median pair CV 0.13% and 0.19%, against 2.9% for the top/bottom sources).",
+        "valid_pairs_all_sources": 58,
+        "valid_pairs_after_excluding_D30": 51,
+        "localisation_cost": {
+            "all_58": "1.0x (reference)",
+            "drop_D30_only": "1.8x larger uncertainty volume",
+            "drop_D5_D6": "1.3x",
+            "drop_whole_left_column": "4.2x"
+        },
+        "MUST_MIRROR_IN_MCX": "Apply the identical exclusion to simulated data.",
+        "restore_D30_when": "its intensity sd is under ~2%, then go back to 58 pairs"
+    },
+    "_detector_selection": {
+        "selected_on": "2026-08-09",
+        "method": "exhaustive C(16,8) search, D-optimal (mean log det Fisher)",
+        "chosen": [
+            "D15",
+            "D10",
+            "D14",
+            "D12",
+            "D20",
+            "D22",
+            "D24",
+            "D19"
+        ],
+        "WIRING": {
+            "ch0": "D15",
+            "ch1": "D10",
+            "ch2": "D14",
+            "ch3": "D12",
+            "ch4": "D20",
+            "ch5": "D22",
+            "ch6": "D24",
+            "ch7": "D19"
+        },
+        "REMINDER": "Update DETS[] in arduino_scanner.ino to match, re-run --calibrate, and retake every baseline. The old calibration and baselines are void once the detectors move.",
+        "rewired_and_flashed": "2026-08-09, confirmed by the team"
+    },
+    "_enclosure_leak": {
+        "status": "RETRACTED 2026-08-11 - there is no optical bypass",
+        "what_was_wrong": "The x-gradient was read as a light leak at x=+21.8 mm. Fitting a leak point to the 20:02 data puts it at x=+26 mm but leaves an RSS of 40.19, against 1.51 for a plain per-detector gain with fewer parameters. A leak model also has to distort mu_eff to 0.166 /mm, while the gain model recovers the physical 0.098 /mm.",
+        "the_real_x_gradient": "see _detector_response - it is detector gain, monotonic in x because the channels are laid out in x order",
+        "dark_test_confirms": "with the analog ground repaired the dark reads -22.65 to -5.28 counts with NO x pattern at all. A real leak would still be there.",
+        "BLOCKS_DATA_COLLECTION": false
+    },
+    "_calibration_status": {
+        "file": "config/drive_calibration.json",
+        "state": "VALID for 7 of 8 sources",
+        "created": "2026-08-11T20:02:46",
+        "drives": {
+            "D30": 270,
+            "D26": 118,
+            "D6": 582,
+            "D2": 710,
+            "D29": 120,
+            "D25": 144,
+            "D5": 667,
+            "D3": 817
+        },
+        "caveat": "D30's drive of 270 landed at 71% of rail instead of the 60% target because the binary search was reading a flickering source. Irrelevant while D30 is excluded.",
+        "note": "The earlier 'the search was set by bypassed light' concern is void - there is no bypass."
+    },
+    "_detector_response": {
+        "measured_on": "2026-08-11 20:02 run, confirmed independently on the 19:06 run",
+        "finding": "The 8 detector channels differ in RESPONSE GAIN by 24x. This, not an optical bypass, is the entire explanation for the 'inverted' left-column profile.",
+        "method": "Fitted m = A_source * g_detector * exp(-mu_eff*r)/r to all unrailed pairs. 15 parameters, 62 observations. Compared against a rival model m = diffuse + a single shared leak point (18 parameters).",
+        "evidence": {
+            "rss_log_diffuse_only": 72.73,
+            "rss_log_plus_leak_point": 40.19,
+            "rss_log_plus_detector_gain": 1.51,
+            "note": "The gain model wins by 27x in RSS with FEWER parameters. The leak model cannot explain the data.",
+            "cross_validation": "held-out pairs predicted to 17.9% median error (n=1600 draws), so the fit is predictive, not overfitted",
+            "mu_eff_recovered": "0.0980 /mm (20:02) and 0.1010 /mm (19:06) - both land on the physical value for white dry foam, which a mis-specified model would not do",
+            "worked_example": "D2->D10 at 16.0 mm reads 846 mV while D2->D12 at 31.1 mm reads 1974 mV. Predicted ratio from gain+diffusion = 2.33. Observed = 2.33."
+        },
+        "relative_gain": {
+            "D15": 1.0,
+            "D12": 0.8913,
+            "D24": 0.7722,
+            "D19": 0.7183,
+            "D14": 0.2278,
+            "D22": 0.2065,
+            "D10": 0.0447,
+            "D20": 0.041
+        },
+        "pattern": "monotonic in x: x=+4.75 column ~0.85, x=-4.75 column ~0.22, x=-13.75 column ~0.043",
+        "IMPACT_ON_dOD": "NONE. The gain is MULTIPLICATIVE, so it cancels exactly in dOD = log10(baseline/measurement). Contrast is not diluted. Do NOT correct for it in the features.",
+        "mechanism_undetermined": "Could be per-channel TIA transimpedance or per-detector optical coupling to the sponge. Both are multiplicative and both cancel, so the dataset decision is the same either way.",
+        "THE_ONE_RISK": "If it is optical coupling, lifting the PCB to insert the nail can change g_detector between baseline and anomaly, and then it does NOT cancel. Test: baseline -> lift and replace the PCB with nothing inserted -> baseline again -> compare gains.",
+        "cost_in_SNR": "D10 and D20 run 24x weaker than D15, so their dOD noise is 24x higher. They are still usable, just heavily down-weighted."
+    },
+    "_optical_properties_measured": {
+        "measured_on": "2026-08-11",
+        "mu_eff_per_mm": 0.098,
+        "mu_eff_second_run": 0.101,
+        "attenuation_length_mm": 10.2,
+        "method": "slope of ln(m*r) vs r across 58 valid pairs, after removing per-detector gain",
+        "SUPERSEDES": "the assumed mu_s' = 1.5 /mm in sim/detector_selection.py and sim/mcx_dataset_generator.py",
+        "how_to_use": "mu_eff alone does not fix mu_a and mu_s' separately - that needs a second wavelength we do not have. Pick any pair on the curve mu_eff^2 = 3*mu_a*(mu_a+mu_s') and randomise ALONG it.",
+        "candidate_pairs": {
+            "mu_a=0.002": {
+                "musp": 1.599,
+                "mus_at_g0.9": 15.99
+            },
+            "mu_a=0.003": {
+                "musp": 1.064,
+                "mus_at_g0.9": 10.64
+            },
+            "mu_a=0.005": {
+                "musp": 0.635,
+                "mus_at_g0.9": 6.35
+            }
+        },
+        "MCX_REMINDER": "MCX takes raw mu_s, not mu_s'. mu_s = mu_s'/(1-g)."
+    },
+    "_source_stability": {
+        "measured_on": "2026-08-11, 20 frames",
+        "method": "per frame, common-mode log intensity across all unrailed detectors of one source",
+        "intensity_sd_percent": {
+            "D30": 38.8,
+            "D29": 4.9,
+            "D25": 4.2,
+            "D26": 4.1,
+            "D6": 0.9,
+            "D2": 0.6,
+            "D5": 0.5,
+            "D3": 0.5
+        },
+        "D30_VERDICT": "BROKEN. 38.8% frame-to-frame intensity swing = 0.142 dOD of noise, which is LARGER than the 0.01-0.1 dOD a nail is expected to produce. D30's 7 pairs have SNR below 1 and must be excluded until repaired.",
+        "D30_not_a_drive_or_saturation_artefact": "39.65% at drive 23 in the 19:06 run and 38.80% at drive 270 in the 20:02 run. D26 has an identically placed 6.95 mm neighbour also at 97.7% of rail and flickers only 4.1%. So it is neither drive level nor neighbour saturation - it is D30 or PCA channel 0 itself.",
+        "next_test": "hold 'l0' and watch, then run 'v0'. A ramp that is non-monotonic or jumpy confirms an intermittent joint.",
+        "D30_update_2026_08_15": "Improved from 38.8% to 8.7% intensity sd after the drive fell from 270 to 87. Most of the 8.7% residue is dark-subtraction residue on leak-dominated pairs, not the LED. Re-assess after the box is sealed."
+    },
+    "_repeatability_acceptance": {
+        "measured_on": "2026-08-15 11:43 and 11:44, two 20-frame baselines 78 s apart, nothing touched",
+        "THE_GATE": "Two back-to-back baselines must agree to better than 0.005 dOD rms before any anomaly data is worth collecting. A nail gives 0.01-0.1 dOD; the instrument has to be quieter than the thing it is measuring.",
+        "result_2026_08_15": {
+            "rms_dOD_between_runs": 0.0514,
+            "pair_specific_residue": 0.0254,
+            "pairs_drifting_more_than_0.01_dOD": "46 of 58 (79%)",
+            "verdict": "FAIL - do not collect"
+        },
+        "variance_decomposition": {
+            "per_source_shift": "31.2%",
+            "per_detector_shift": "49.2%",
+            "both_together": "75.6%",
+            "pair_specific_left_over": "24.4%"
+        },
+        "cause_1_enclosure": {
+            "what": "daylight leak, ~3122 counts on D15 against -15 counts on the sealed 2026-08-11 20:02 run",
+            "why_it_matters": "the LEVEL cancels in dark subtraction, the INSTABILITY does not. Dark sd reached 547 counts in run A against 0.19 counts when sealed.",
+            "target": "dark level under ~50 counts and dark sd under 1 count before re-testing"
+        },
+        "cause_2_pwm_duty": {
+            "what": "the four top/bottom sources calibrate to drive 80-96 of 4096 = 2% duty = 13-15 us on-time at 1526 Hz",
+            "evidence": "drive vs between-run intensity drift, log-log r = -0.952, R2 = 0.907. The four lowest drives are the four largest drifts with no exceptions.",
+            "drifts": {
+                "D29 drive 80": "-13.7%",
+                "D25 drive 84": "-9.2%",
+                "D30 drive 87": "-16.5%",
+                "D26 drive 96": "-11.9%",
+                "D6 drive 324": "-2.5%",
+                "D5 drive 351": "-4.4%",
+                "D2 drive 388": "-1.8%",
+                "D3 drive 468": "+1.7%"
+            },
+            "candidate_fix": "lower the PCA9685 prescale so the same duty gives a longer on-time. 4x lower frequency = 4x the on-time at identical brightness."
+        },
+        "note_on_detector_gain": "The per-detector term is 49% of the drift, which is the coupling-stability risk flagged in _detector_response. It cannot be separated from dark-subtraction residue while the box leaks this badly. Re-run this test after resealing.",
+        "result_2026_08_15_1343": {
+            "runs": "13:40:56 and 13:43:08, 132 s apart, 20 frames each",
+            "rms_dOD": 0.00435,
+            "median_dOD": 0.00079,
+            "worst_pair_dOD": 0.01264,
+            "pair_specific_residue": 0.0013,
+            "pairs_over_0.01": 5,
+            "verdict": "PASS - 0.00435 vs the 0.005 gate, margin 1.15x",
+            "margin_caveat": "Thin. The 5 worst pairs are all on D10 or D20, the two lowest-gain detectors (0.045 and 0.041). Excluding those two detectors gives 0.0018 rms. They are already weighted down 24x in the simulation noise model, so no exclusion is needed - but if the margin matters, that is where it went.",
+            "what_fixed_it": "Black towel over the whole rig plus taping every indicator LED in the room. Dark went from ~6688 counts to 18 with sd 0.11. The gate improved 12x from this alone."
+        },
+        "STATUS": "PASSED 2026-08-15 13:43. Data collection is unblocked."
+    }
+}
