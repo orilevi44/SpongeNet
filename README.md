@@ -27,6 +27,7 @@ simulation, training, and a GUI for running an experiment.
 - [Understanding the result](#understanding-the-result)
 - [Repository layout](#repository-layout)
 - [Regenerating the dataset and model](#regenerating-the-dataset-and-model)
+- [Theoretical performance](#theoretical-performance)
 - [Honest limitations](#honest-limitations)
 - [Troubleshooting](#troubleshooting)
 
@@ -321,6 +322,7 @@ spongenet/
 │   ├── build_colab_notebook.py  regenerates the notebook from source
 │   └── SpongeNet_MCX_Colab.ipynb
 ├── docs/                        design notes and protocols
+│   └── img/                     figures referenced by this README
 └── data/                        captures land here (gitignored)
 ```
 
@@ -364,6 +366,68 @@ It echoes the physical setup before the first epoch. Check it, then let it run.
 Writes `model/spongenet_model.pt`, which records the geometry it is valid for.
 
 ---
+
+## Theoretical performance
+
+How well the network solves the inverse problem, measured on simulated data it
+never saw during training. This is the ceiling: what the instrument could
+achieve if the simulation described the bench perfectly.
+
+![Predicted against true tip depth on the held-out test set](docs/img/holdout_z_tip.png)
+
+The 1 000-sample dataset is split 70/15/15. The figure is the 150-sample test
+split, held out from the first epoch.
+
+| Axis | MAE |
+|---|---|
+| x | 0.55 mm |
+| y | 0.68 mm |
+| z (depth) | 1.41 mm |
+| Euclidean, 3D | 1.88 mm |
+
+Depth carries an R² of 0.888 and a bias of −0.40 mm. Reproduce it with:
+
+```bash
+python sim/plot_holdout_performance.py
+```
+
+**Read the scatter, not just the number.** The residuals fan out with depth:
+tight below 8 mm, wide above 15 mm, with the deepest tips systematically
+under-predicted. That is not a training artefact — it is the array. Of the 58
+source–detector pairs, all 58 sample a 5 mm inclusion, 46 reach 10 mm, and only
+8 reach 18 mm. The model degrades exactly where the measurement stops carrying
+information, which is the behaviour you want from a regressor and the reason
+the recommended working depth is 8–12 mm.
+
+### What 1.9 mm looks like
+
+![True and predicted nail position drawn to scale in the foam block](docs/img/spatial_prediction.png)
+
+The same held-out set, one sample, drawn to scale. **(a)** is the plan view of
+the optode face, with the eight sources and eight detectors for context; the
+inset zooms the lateral error, which is 0.70 mm here — smaller than a detector
+package. **(b)** is the side elevation, depth increasing downwards as it does
+physically, with the true and predicted nails side by side.
+
+The sample shown is the one at the **median** 3D error of the 150, not the best
+of them. `--sample best`, `--sample worst` and `--sample <index>` are there for
+anyone who wants to check that claim:
+
+```bash
+python sim/plot_spatial_prediction.py
+```
+
+Read together, the two figures say the same thing from different directions:
+lateral position is recovered to well under a millimetre, and essentially all
+of the error is in depth.
+
+**Two caveats, both load-bearing.** These figures are simulation against
+simulation; the network has never been scored against a real inclusion of known
+position. And this checkpoint was trained on a superseded geometry — a 40 mm
+block, a single-cone nail, a 4–22 mm depth range — which is why the axes run
+past 20 mm. Correcting that geometry is the first item in the continuation
+plan. The transfer gate exists precisely because a figure like this one is not
+evidence that the instrument works.
 
 ## Honest limitations
 
