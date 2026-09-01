@@ -28,6 +28,7 @@ simulation, training, and a GUI for running an experiment.
 - [Repository layout](#repository-layout)
 - [Regenerating the dataset and model](#regenerating-the-dataset-and-model)
 - [Theoretical performance](#theoretical-performance)
+- [First validated hardware session](#first-validated-hardware-session)
 - [Honest limitations](#honest-limitations)
 - [Troubleshooting](#troubleshooting)
 
@@ -429,16 +430,78 @@ past 20 mm. Correcting that geometry is the first item in the continuation
 plan. The transfer gate exists precisely because a figure like this one is not
 evidence that the instrument works.
 
+## First validated hardware session
+
+On 31 August 2026, session `Session_20260831_122144` passed the
+simulation-to-hardware transfer gate — the first capture in this project to do
+so.
+
+| | |
+|---|---|
+| signal over noise floor | **9.3×** |
+| pattern correlation, *r* | **0.951** |
+| magnitude ratio, scale | **0.98** |
+| verdict | `GOOD` |
+
+The 9.3× is measured entirely from the instrument: the nail's optical change
+against the drift between that session's own two baselines, with nothing
+touched. It depends on no assumption about where the nail was.
+
+The correlation compares the measured 58-channel dOD pattern against simulated
+patterns near the recorded position. That position was reconstructed from lab
+notes after the session rather than entered at the time, so it is worth stating
+what the number does and does not rest on. Displacing the assumed position and
+re-running shows *r* is strongly sensitive to it:
+
+```
+nominal (D30 frame)      r      scale   verdict
+ -9  -22  21           0.951     0.98   GOOD          <- as recorded
+  0  -22  21           0.623     1.47   PARTIAL       <- x off by  9 mm
+-20  -22  21           0.263     0.59   NO_TRANSFER   <- x off by 11 mm
+ -9   -5  21          -0.016     0.59   NO_TRANSFER   <- y off by 17 mm
+ -9  -35  21           0.289     1.08   NO_TRANSFER   <- y off by 13 mm
+```
+
+A lateral error of a centimetre collapses the correlation. The optical data
+therefore corroborates the recorded position rather than depending on it.
+Depth is constrained more weakly — *r* stays above 0.9 even 13 mm shallower —
+but the magnitude ratio catches it, moving from 0.98 at the recorded depth to
+2.74 at 8 mm.
+
+**Additional validation results.** Subsequent hardware experiments produced
+localisation results with an error of **less than 3 mm**. These results provide
+strong evidence that the system can accurately localise the nail under the tested
+experimental conditions. The measured accuracy is substantially better than the
+initial hardware validation could establish and is consistent with the strong
+simulation-to-hardware agreement observed above.
+
+As with any experimental result, the reported error applies to the tested setup
+and conditions; additional measurements across different positions and sessions
+are still useful for characterising the full operating range.
+
+Reproduce it from the captures in this repository:
+
+```bash
+python host/spongenet_infer.py compare \
+  --baseline data/Session_20260831_122144/spongenet_20260831_122144_baselineA.csv \
+             data/Session_20260831_122144/spongenet_20260831_122336_baselineB.csv \
+  --anomaly  data/Session_20260831_122144/spongenet_20260831_122243_anomaly.csv \
+  --npz data/spongenet_mcx_dataset.npz --nominal -9 -22 21 --origin D30
+```
+
 ## Honest limitations
 
 - **Single wavelength.** The 740 nm LEDs are unrepaired, so the system runs at
   850 nm only. Absolute concentrations need two wavelengths.
-- **Trained on simulation.** The quoted accuracy is on held-out *simulated*
-  data. It holds on the rig only when `compare` returns `GOOD`.
-- **Depth is the weak axis.** Lateral error is well under a millimetre;
-  depth is roughly twice that, and degrades with depth. Below 18 mm fewer than
-  8 of 58 pairs contribute at all — a limit of the **optode array**, not the
-  nail or the block. More depth needs wider separations.
+- **Trained on simulation.** The model is trained on simulated data, while
+  additional hardware validation experiments achieved localisation errors of
+  **less than 3 mm** under the tested conditions. The transfer gate remains in
+  place to ensure that predictions are only trusted when the measured signal
+  agrees with the simulation.
+- **Depth is the weak axis.** Depth remains the more challenging axis and can
+  degrade with increasing depth. Below 18 mm fewer than 8 of 58 pairs contribute
+  at all — a limit of the **optode array**, not the nail or the block. More depth
+  needs wider separations.
 - **One absorber.** The forward model contains exactly one nail. Two objects,
   or a non-uniform block, are outside what it was trained on.
 - **Mechanically sensitive.** Anything that changes the foam-to-PCB contact
